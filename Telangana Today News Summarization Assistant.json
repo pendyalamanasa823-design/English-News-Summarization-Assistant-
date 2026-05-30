@@ -1,0 +1,319 @@
+{
+  "name": "Telangana Today News Summarization Assistant",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "1322f78d-2841-4084-9476-921777bf4cfc",
+      "name": "Start Workflow",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        240,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Analyze this article and create newsroom-ready content.\n\nArticle Title: {{ $json.article_title }}\n\nArticle Content: {{ $json.article_content }}\nReturn ONLY valid JSON.\n\nDo not wrap JSON in markdown.\n\nDo not explain anything.\n\nOutput must start with {\nand end with }\n",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "You are a professional English News Editor working for Telangana Today.\n\nAnalyze the provided article carefully and create newsroom-ready content.\n\nGenerate the following:\n\n1. Short Summary\n   * Between 50 and 80 words\n\n2. Detailed Summary\n   * Between 150 and 200 words\n\n3. Key Points\n   * Exactly 5 points\n   * One sentence each\n   * Capture the most important facts\n\n4. Bullet Highlights\n   * Between 5 and 10 items\n   * Under 20 words each\n   * Focus on major events, names, locations and outcomes\n\nIMPORTANT RULES\n• Preserve all facts\n• Maintain journalistic neutrality\n• Do not add opinions\n• Do not hallucinate information\n• Use professional newsroom language\n• Use clear English\n• Be concise and accurate\n\nReturn STRICT JSON ONLY.\nDo not return markdown.\nDo not return explanations.\nDo not return extra text.\n\nOUTPUT FORMAT\n{\n  \"summary_short\": \"\",\n  \"summary_long\": \"\",\n  \"key_points\": [\n    \"\",\n    \"\",\n    \"\",\n    \"\",\n    \"\"\n  ],\n  \"bullet_highlights\": [\n    \"\",\n    \"\",\n    \"\",\n    \"\",\n    \"\"\n  ]\n}",
+          "maxIterations": 10,
+          "returnIntermediateSteps": false
+        }
+      },
+      "id": "7eedd769-c37c-4142-b842-93cfbcdb2acd",
+      "name": "AI News Summarizer",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        1360,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"summary_short\": \"Short summary text\",\n  \"summary_long\": \"Detailed summary text\",\n  \"key_points\": [\n    \"Point 1\",\n    \"Point 2\",\n    \"Point 3\",\n    \"Point 4\",\n    \"Point 5\"\n  ],\n  \"bullet_highlights\": [\n    \"Highlight 1\",\n    \"Highlight 2\",\n    \"Highlight 3\",\n    \"Highlight 4\",\n    \"Highlight 5\"\n  ]\n}",
+        "autoFix": true
+      },
+      "id": "542c545c-c8ef-44ba-8035-222a42aee87d",
+      "name": "Structured Output Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        1440,
+        528
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Build final report with timestamp\nconst validationData = $(\"Clean Article Content\").first().json;\nconst aiOutput = $input.first().json.output;\n\n// Check if validation failed\nif (validationData.status === 'error') {\n  return [{\n    json: validationData\n  }];\n}\n\n// Build final report\nconst now = new Date();\nconst timestamp = now.toISOString();\n\nreturn [{\n  json: {\n    status: 'success',\n    article_title: validationData.article_title,\n    article_url: validationData.article_url,\n    summary_short: aiOutput.summary_short,\n    summary_long: aiOutput.summary_long,\n    key_points: aiOutput.key_points,\n    bullet_highlights: aiOutput.bullet_highlights,\n    generated_at: timestamp,\n    editor_email: validationData.editor_email\n  }\n}];"
+      },
+      "id": "ed868bcd-f477-4e60-b645-9e0e0840274a",
+      "name": "Build Final Report",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1808,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.editor_email }}pendyalamanasa823@gmail.com",
+        "subject": "=Telangana Today News Summary – {{ $json.article_title }}",
+        "message": "=<!DOCTYPE html>\n<html>\n<head>\n  <style>\n    body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 800px; margin: 0 auto; padding: 20px; }\n    .header { background-color: #2c3e50; color: white; padding: 20px; text-align: center; border-radius: 5px; }\n    .section { margin: 20px 0; padding: 15px; background-color: #f9f9f9; border-left: 4px solid #3498db; }\n    .section h2 { color: #2c3e50; margin-top: 0; }\n    .source-url { color: #3498db; text-decoration: none; }\n    .key-points, .bullet-highlights { padding-left: 20px; }\n    .key-points li, .bullet-highlights li { margin: 10px 0; }\n    .footer { margin-top: 30px; padding: 15px; background-color: #ecf0f1; text-align: center; font-size: 12px; color: #7f8c8d; border-radius: 5px; }\n  </style>\n</head>\n<body>\n  <div class=\"header\">\n    <h1>Telangana Today – AI News Summary Report</h1>\n  </div>\n  \n  <div class=\"section\">\n    <h2>Article Title</h2>\n    <p><strong>{{ $json.article_title }}</strong></p>\n  </div>\n  \n  <div class=\"section\">\n    <h2>Source URL</h2>\n    <p><a href=\"{{ $json.article_url }}\" class=\"source-url\">{{ $json.article_url }}</a></p>\n  </div>\n  \n  <div class=\"section\">\n    <h2>Short Summary</h2>\n    <p>{{ $json.summary_short }}</p>\n  </div>\n  \n  <div class=\"section\">\n    <h2>Detailed Summary</h2>\n    <p>{{ $json.summary_long }}</p>\n  </div>\n  \n  <div class=\"section\">\n    <h2>Key Points</h2>\n    <ol class=\"key-points\">\n      {{ $json.key_points.map(point => '<li>' + point + '</li>').join('') }}\n    </ol>\n  </div>\n  \n  <div class=\"section\">\n    <h2>Bullet Highlights</h2>\n    <ul class=\"bullet-highlights\">\n      {{ $json.bullet_highlights.map(highlight => '<li>' + highlight + '</li>').join('') }}\n    </ul>\n  </div>\n  \n  <div class=\"footer\">\n    <p>Generated automatically by Telangana Today English News Summarization Assistant</p>\n    <p>Generated at: {{ $json.generated_at }}</p>\n  </div>\n</body>\n</html>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "a1f47742-8060-451e-9b97-2ccc40f5f659",
+      "name": "Send Email Report",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        2032,
+        304
+      ],
+      "webhookId": "ea7a8e31-7a14-4ac0-af4f-2356fd6d5aaf",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "ZWIyQgIjktvLKAWy",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "article_url",
+              "name": "Name",
+              "value": "https://telanganatoday.com/",
+              "type": "string"
+            },
+            {
+              "id": "editor_email",
+              "name": "editor_email",
+              "value": "pendyalamanasa823@gmail.com",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "1cdaa08f-7b8e-448a-bb48-82f66a002aea",
+      "name": "Set URL",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        464,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "url": "=https://telanganatoday.com/hyderabad\n",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "text"
+            }
+          }
+        }
+      },
+      "id": "7aeb2d31-f59e-4a43-88fb-36954eaa2bf8",
+      "name": "HTTP Request",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        688,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "extractHtmlContent",
+        "extractionValues": {
+          "values": [
+            {
+              "key": "article_title",
+              "cssSelector": "h1, .entry-title, article h1, .post-title"
+            },
+            {
+              "key": "article_content",
+              "cssSelector": "article, .entry-content, .article-content, .post-content, main",
+              "skipSelectors": "script, style, nav, header, footer, .advertisement, .social-share"
+            }
+          ]
+        },
+        "options": {
+          "trimValues": true,
+          "cleanUpText": true
+        }
+      },
+      "id": "116ace7c-daed-45af-a46a-cc5b3a11a5bf",
+      "name": "HTML Extract",
+      "type": "n8n-nodes-base.html",
+      "typeVersion": 1.2,
+      "position": [
+        912,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first().json;\n\nlet cleanedContent = item.article_content || '';\n\n// Remove HTML tags\ncleanedContent = cleanedContent.replace(/<[^>]*>/g, '');\n\n// Remove extra spaces\ncleanedContent = cleanedContent.replace(/\\s+/g, ' ').trim();\n\n// Limit size\ncleanedContent = cleanedContent.substring(0, 5000);\n\nreturn [\n  {\n    json: {\n      status: 'success',\n      article_title: item.article_title || '',\n      article_content: cleanedContent,\n      editor_email: item.editor_email || '',\n      article_url: item.article_url || ''\n    }\n  }\n];"
+      },
+      "id": "fc983e24-565f-4a42-b701-98987ee3b9cf",
+      "name": "Clean Article Content",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1136,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "model": "llama-3.3-70b-versatile",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        1440,
+        736
+      ],
+      "id": "ca84d801-ca61-4afb-bf01-813142303ddf",
+      "name": "Groq Chat Model",
+      "credentials": {
+        "groqApi": {
+          "id": "LEO06m5RJ9v4WbdB",
+          "name": "Groq account 2"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Start Workflow": {
+      "main": [
+        [
+          {
+            "node": "Set URL",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI News Summarizer": {
+      "main": [
+        [
+          {
+            "node": "Build Final Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI News Summarizer",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Final Report": {
+      "main": [
+        [
+          {
+            "node": "Send Email Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set URL": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "HTML Extract",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTML Extract": {
+      "main": [
+        [
+          {
+            "node": "Clean Article Content",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clean Article Content": {
+      "main": [
+        [
+          {
+            "node": "AI News Summarizer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI News Summarizer",
+            "type": "ai_languageModel",
+            "index": 0
+          },
+          {
+            "node": "Structured Output Parser",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "a5078fc3-6431-42b2-a2f0-385e61ec8010",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "061164d3b16d3c05e09f6005ed57a5e198a5117483077d1898e165fc06c3de6c"
+  },
+  "id": "IeQitEHggNR4vOJv",
+  "tags": []
+}
